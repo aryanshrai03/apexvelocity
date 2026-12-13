@@ -98,9 +98,9 @@ n_22 --> n_39
 
 ## Gameplay
 
-<video src="readme-assests/game-recording-0.mp4" controls width="100%"></video>
-<video src="readme-assests/game-recording-1.mp4" controls width="100%"></video>
-<video src="readme-assests/game-recording-2.mp4" controls width="100%"></video>
+<video src="https://github.com/user-attachments/assets/d8e81601-c009-48fd-89d0-7eceb701c998" controls width="100%"></video>
+<video src="https://github.com/user-attachments/assets/efa0f4de-c0cd-4f02-bda7-e7bd7c807742" controls width="100%"></video>
+<video src="https://github.com/user-attachments/assets/c399b896-692a-4b48-8986-7c3719044054" controls width="100%"></video>
 
 ## Details
 
