@@ -98,11 +98,9 @@ n_22 --> n_39
 
 ## Gameplay
 
-<video src="readme-assests/game-recording-0.webm" controls width="100%"></video>
-
-| | |
-|---|---|
-| <video src="readme-assests/game-recording-1.webm" controls width="100%"></video> | <video src="readme-assests/game-recording-2.webm" controls width="100%"></video> |
+<video src="readme-assests/game-recording-0.mp4" controls width="100%"></video>
+<video src="readme-assests/game-recording-1.mp4" controls width="100%"></video>
+<video src="readme-assests/game-recording-2.mp4" controls width="100%"></video>
 
 ## Details
 
