@@ -21,6 +21,8 @@ import { UI } from "./ui.js";
 import { OrbitRig } from "./camera.js";
 import { CARS, TRACKS, THEMES, GAME } from "./data.js";
 import { audio } from "./audio.js";
+import { createGamepad } from "./gamepad.js";
+import { createPadNav } from "./padnav.js";
 import { wait, storeNum, storeSet, clamp } from "./util.js";
 
 /* ==========================================================================
@@ -41,6 +43,18 @@ const app = {
 const effects = new Effects(scene);
 const keys = new Set();
 const touch = { left: false, right: false, throttle: false, brake: false, nitro: false, handbrake: false };
+const pad = createGamepad();
+const padNav = createPadNav();
+
+pad.onConnect = (connected, id) => {
+  const el = document.getElementById("padStatus");
+  if (!el) return;
+  const xbox = /xbox|xinput/i.test(id || "");
+  el.textContent = connected
+    ? xbox ? "XBOX CONTROLLER CONNECTED" : "CONTROLLER CONNECTED"
+    : "CONTROLLER NOT CONNECTED";
+  el.classList.toggle("is-on", connected);
+};
 const clock = new THREE.Clock();
 const fadeEl = document.getElementById("fade");
 const loadingEl = document.getElementById("loading");
@@ -332,15 +346,122 @@ function wireUI() {
    ========================================================================== */
 
 function readInput() {
+  const p = pad.actions();
   const left = keys.has("KeyA") || keys.has("ArrowLeft") || touch.left;
   const right = keys.has("KeyD") || keys.has("ArrowRight") || touch.right;
   return {
-    throttle: keys.has("KeyW") || keys.has("ArrowUp") || touch.throttle,
-    brake: keys.has("KeyS") || keys.has("ArrowDown") || touch.brake,
-    steer: (left ? 1 : 0) - (right ? 1 : 0),
-    nitro: keys.has("ShiftLeft") || keys.has("ShiftRight") || touch.nitro,
-    handbrake: keys.has("Space") || touch.handbrake,
+    throttle: keys.has("KeyW") || keys.has("ArrowUp") || touch.throttle || p.throttle > 0.12,
+    brake: keys.has("KeyS") || keys.has("ArrowDown") || touch.brake || p.brake > 0.12,
+    steer: clamp((left ? 1 : 0) - (right ? 1 : 0) + p.steer, -1, 1),
+    nitro: keys.has("ShiftLeft") || keys.has("ShiftRight") || touch.nitro || p.nitro,
+    handbrake: keys.has("Space") || touch.handbrake || p.handbrake,
   };
+}
+
+function cycleCamera() {
+  if (app.state !== "race" || !app.race) return;
+  const name = app.race.cycleCamera();
+  app.ui.setCameraName(name);
+  const mode = app.race.rig.mode;
+  app.ui.settings.cam = mode;
+  storeSet("apex.cam", String(mode));
+  app.ui.syncSeg("#camSeg", "cam", String(mode));
+}
+
+/* Controller shortcuts for the same actions the keyboard has. */
+let navHold = { x: 0, y: 0, t: 0 };
+function stickNav(dt) {
+  const s = pad.stick();
+  const th = 0.55;
+  const dirX = Math.abs(s.x) > th ? Math.sign(s.x) : 0;
+  const dirY = Math.abs(s.y) > th ? Math.sign(s.y) : 0;
+  if (dirX !== navHold.x || dirY !== navHold.y) {
+    navHold = { x: dirX, y: dirY, t: 0 };
+    if (dirX || dirY) return [dirX, dirY];
+  } else if (dirX || dirY) {
+    navHold.t += dt;
+    if (navHold.t > 0.24) {
+      navHold.t = 0;
+      return [dirX, dirY];
+    }
+  }
+  return [0, 0];
+}
+
+function handlePad(dt = 0.016) {
+  pad.poll();
+  if (!pad.connected) {
+    padNav.clear();
+    return;
+  }
+  padNav.tick();
+
+  const resultsOpen = resultsOverlay().classList.contains("is-open");
+  const driving = app.state === "race" && !app.paused && !resultsOpen;
+
+  if (app.state === "race" && app.race && driving) {
+    if (pad.edge("rs")) cycleCamera();
+    if (pad.edge("ls")) app.race.respawn();
+  }
+
+  if (pad.edge("start")) {
+    if (app.state === "race") {
+      if (resultsOpen) {
+        app.ui.hideResults();
+        retryRace();
+      } else if (settingsOverlay().classList.contains("is-open")) {
+        app.ui.closeSettings();
+      } else if (controlsOverlay().classList.contains("is-open")) {
+        app.ui.toggleOverlay("controlsOverlay", false);
+      } else {
+        togglePause();
+      }
+    } else if (app.state === "title") {
+      goHub();
+    } else if (app.paused) {
+      resumeRace();
+    }
+    return;
+  }
+
+  if (pad.edge("b") || pad.edge("back")) {
+    if (controlsOverlay().classList.contains("is-open")) {
+      app.ui.toggleOverlay("controlsOverlay", false);
+    } else if (settingsOverlay().classList.contains("is-open")) {
+      app.ui.closeSettings();
+    } else if (app.state === "race") {
+      if (resultsOpen) {
+        app.ui.hideResults();
+        goHub();
+      } else if (app.paused) {
+        resumeRace();
+      }
+    } else if (app.state === "hub") {
+      document.getElementById("btnHubBack")?.click();
+    }
+    return;
+  }
+
+  /* Menu focus: d-pad or left stick moves, A selects, sliders adjust left/right. */
+  const mx = pad.edge("left") ? -1 : pad.edge("right") ? 1 : 0;
+  const my = pad.edge("up") ? -1 : pad.edge("down") ? 1 : 0;
+  let sx = mx;
+  let sy = my;
+  if (!driving && !sx && !sy) {
+    [sx, sy] = stickNav(dt);
+  }
+  if (!driving && (sx || sy)) {
+    if (!(sx && padNav.adjust(sx))) padNav.move(sx, sy);
+  }
+
+  if (pad.edge("a") && !driving) {
+    padNav.activate();
+  }
+
+  if (app.state === "hub" && !resultsOpen) {
+    if (pad.edge("lb")) document.getElementById("carPrev")?.click();
+    if (pad.edge("rb")) document.getElementById("carNext")?.click();
+  }
 }
 
 function onKeyDown(e) {
@@ -385,14 +506,7 @@ function onKeyDown(e) {
 
   if (e.repeat) return;
 
-  if (e.code === "KeyC" && app.state === "race" && app.race) {
-    const name = app.race.cycleCamera();
-    app.ui.setCameraName(name);
-    const mode = app.race.rig.mode;
-    app.ui.settings.cam = mode;
-    storeSet("apex.cam", String(mode));
-    app.ui.syncSeg("#camSeg", "cam", String(mode));
-  }
+  if (e.code === "KeyC") cycleCamera();
   if (e.code === "KeyR" && app.state === "race" && app.race && !app.paused) {
     app.race.respawn();
   }
@@ -436,6 +550,7 @@ document.addEventListener("visibilitychange", () => {
 
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
+  handlePad(dt);
 
   if (app.state === "race" && app.race) {
     let inp = readInput();
@@ -468,6 +583,12 @@ function frame() {
     app.race.update(dt);
 
     const p = app.race.player;
+    if (pad.connected) {
+      const trauma = app.race.rig.trauma || 0;
+      if (trauma > 0.35) pad.rumble(Math.min(1, trauma), 0.5, 80);
+      else if (p.boosting) pad.rumble(0.15, 0.6, 60);
+      else if (p.drift > 0.35) pad.rumble(0.1, 0.35, 60);
+    }
     setBloomBoost(clamp((p.boost || 0) * 0.8 + (p.boosting ? 0.35 : 0), 0, 1));
     tickBloom(dt);
   } else {

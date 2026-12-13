@@ -2163,6 +2163,39 @@ input[type="range"]::-moz-range-thumb {
   min-width: 48px;
 }
 
+.pad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 8px;
+}
+
+.pad-mark {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.pad-status {
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  color: var(--muted-2);
+}
+
+.pad-status.is-on {
+  color: #7dff9a;
+}
+
+/* controller focus cursor */
+.is-pad-focus,
+.is-pad-focus:focus {
+  outline: 2px solid var(--cyan) !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 24px rgba(85, 232, 255, 0.4);
+}
+
 .controls-tip {
   margin: 18px 0;
   padding: 12px 14px;
