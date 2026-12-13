@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#05060b" />
+    <title>APEX VELOCITY — Outrun the Horizon</title>
+    <meta
+      name="description"
+      content="A high-speed arcade racer built with three.js. Ten cars? No — eight cars, ten circuits, a free-roam playground and pure nitro."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305060b'/%3E%3Cpath d='M4 26 15 5h6L10 26z' fill='%23ff5a2b'/%3E%3Cpath d='M16 26 26 8h3L19 26z' fill='%2355e8ff'/%3E%3C/svg%3E"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Chakra+Petch:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three.module.js",
+          "three/addons/": "./vendor/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="APEX VELOCITY game view"></canvas>
+
+    <div id="grain"></div>
+    <div id="vignette"></div>
+    <div class="speed-lines" id="speedLines"></div>
+
+    <div id="ui">
+      <!-- ======================================================= TITLE -->
+      <section id="screen-title" class="screen is-active">
+        <div class="title-shell">
+          <header class="title-top">
+            <div class="studio-mark">
+              <span class="mark-slash"></span>
+              <span>ASTRA / MOTORSPORT DIVISION</span>
+            </div>
+            <div class="title-build">BUILD 2.2.0 · 10 CIRCUITS + 2 FREE ROAMS</div>
+          </header>
+
+          <div class="title-main">
+            <div class="title-brand">
+              <div class="brand-kicker">
+                <span class="brand-line"></span>
+                ARCADE RACING REBORN
+              </div>
+              <h1 class="brand-logo">
+                <span class="brand-apex">APEX</span>
+                <span class="brand-velocity">VELOCITY</span>
+              </h1>
+              <p class="brand-tagline">OUTRUN THE HORIZON</p>
+            </div>
+
+            <nav class="title-menu" aria-label="Main menu">
+              <button id="btnPlay" class="btn btn-primary btn-hero">
+                <span class="btn-num">01</span>
+                <span class="btn-label">ENTER THE GRID</span>
+                <span class="btn-arrow">→</span>
+              </button>
+              <button id="btnSettings" class="btn btn-ghost">
+                <span class="btn-num">02</span>
+                <span class="btn-label">SETTINGS</span>
+                <span class="btn-arrow">→</span>
+              </button>
+              <button id="btnControls" class="btn btn-ghost">
+                <span class="btn-num">03</span>
+                <span class="btn-label">CONTROLS</span>
+                <span class="btn-arrow">→</span>
+              </button>
+            </nav>
+          </div>
+
+          <footer class="title-foot">
+            <div class="title-stats">
+              <div><b>08</b><span>MACHINES</span></div>
+              <div><b>10</b><span>CIRCUITS</span></div>
+              <div><b>∞</b><span>FREE ROAM</span></div>
+              <div><b>∞</b><span>DRIFT</span></div>
+            </div>
+            <div class="title-hint">
+              <span class="key">W</span><span class="key">A</span><span class="key">S</span
+              ><span class="key">D</span> TO DRIVE · <span class="key key-wide">SPACE</span> TO
+              DRIFT · <span class="key key-wide">SHIFT</span> FOR NITRO
+            </div>
+            <div class="title-credit">
+              MADE BY
+              <a href="https://github.com/aryanshrai03" target="_blank" rel="noopener noreferrer">ARYANSH RAI</a>
+              · PROJECT
+              <a href="https://github.com/aryanshrai03/apexvelocity" target="_blank" rel="noopener noreferrer">APEXVELOCITY ↗</a>
+            </div>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ========================================================= HUB -->
+      <section id="screen-hub" class="screen">
+        <div class="hub-shell">
+          <header class="hub-top">
+            <button id="btnHubBack" class="btn btn-mini">
+              <span class="mini-arrow">←</span> MENU
+            </button>
+            <div class="hub-title">
+              <span class="hub-kicker">RACE CONTROL</span>
+              <h2>BUILD YOUR RUN</h2>
+            </div>
+            <div class="hub-record">
+              <span>PERSONAL BEST</span>
+              <b id="hubRecord">--:--.--</b>
+            </div>
+          </header>
+
+          <div class="hub-layout">
+            <aside class="glass-card car-card">
+              <div class="card-kicker">
+                <span class="index" id="carIndex">01</span>
+                <span>THE MACHINE</span>
+              </div>
+              <h3 id="hubCarName">VESPER GT</h3>
+              <div class="car-meta">
+                <span id="hubCarMaker">ASTRA</span>
+                <i></i>
+                <span id="hubCarClass">GT</span>
+                <i></i>
+                <span id="hubCarNumber">#07</span>
+              </div>
+              <p id="hubCarDesc" class="car-desc"></p>
+
+              <div class="stat-grid" id="hubStats"></div>
+
+              <div class="spec-grid">
+                <div><span>POWER</span><b id="hubPower">620 HP</b></div>
+                <div><span>DRIVE</span><b id="hubDrive">AWD</b></div>
+                <div><span>WEIGHT</span><b id="hubWeight">1,420 KG</b></div>
+              </div>
+
+              <div class="pager-row">
+                <button class="pager" id="carPrev" aria-label="Previous car">◀</button>
+                <div class="pager-dots" id="carDots"></div>
+                <button class="pager" id="carNext" aria-label="Next car">▶</button>
+              </div>
+            </aside>
+
+            <aside class="glass-card track-card">
+              <div class="card-kicker">
+                <span class="index" id="trackIndex">01</span>
+                <span>THE CIRCUIT</span>
+              </div>
+              <h3 id="hubTrackName">COSTA SIRENA</h3>
+              <div class="car-meta">
+                <span id="hubTrackLocation">LIGURIA · IT</span>
+                <i></i>
+                <span id="hubTrackLength">4.1 KM</span>
+                <i></i>
+                <span id="hubTrackLaps">3 LAPS</span>
+              </div>
+
+              <div class="track-map-wrap">
+                <canvas id="hubTrackMap" width="520" height="280"></canvas>
+                <div class="track-map-glow"></div>
+                <div class="track-map-tag" id="hubTrackTheme">SUNSET COAST</div>
+              </div>
+
+              <p id="hubTrackDesc" class="track-desc"></p>
+
+              <div class="track-chips" id="trackChips"></div>
+
+              <div class="difficulty-row" id="difficultyRow">
+                <span class="difficulty-label">RIVAL SKILL</span>
+                <div class="seg" id="difficultySeg"></div>
+              </div>
+
+              <button id="btnStartRace" class="btn btn-primary btn-start">
+                <span class="start-icon"></span>
+                <span id="startLabel">START ENGINE</span>
+                <span class="btn-arrow">→</span>
+              </button>
+              <p class="start-note" id="startNote">3 LAPS · 5 RIVALS · GRID START P4</p>
+            </aside>
+          </div>
+
+          <div class="car-strip-wrap">
+            <div class="car-strip-label">SELECT MACHINE</div>
+            <div class="car-strip" id="carStrip"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= HUD -->
+      <section id="hud" aria-hidden="true">
+        <div class="hud-tl">
+          <div class="hud-pos">
+            <span class="pos-kicker">POS</span>
+            <span class="pos-num" id="hudPos">4</span>
+            <span class="pos-total" id="hudTotal">/6</span>
+          </div>
+          <div class="hud-lap">
+            <span class="pos-kicker">LAP</span>
+            <span class="pos-num small" id="hudLap">1<span>/3</span></span>
+          </div>
+        </div>
+
+        <button id="btnPause" class="hud-pause" aria-label="Pause race">
+          <span></span><span></span>
+        </button>
+
+        <div class="hud-tc">
+          <div class="hud-clock" id="hudTime">0:00.00</div>
+          <div class="hud-laptime">
+            <span id="hudLapLabel">LAP TIME</span>
+            <b id="hudLapTime">0:00.00</b>
+            <span class="hud-best">BEST <b id="hudBestLap">--:--.--</b></span>
+          </div>
+        </div>
+
+        <div class="roam-tag" id="roamTag">APEX YARD · FREE ROAM</div>
+
+        <div class="drift-panel" id="driftPanel">
+          <span>BEST DRIFT</span>
+          <b id="roamBest">0</b>
+          <span class="drift-panel-total">SESSION <i id="driftTotal">0</i></span>
+        </div>
+
+        <div class="hud-standings" id="standings"></div>
+
+        <div class="hud-bl">
+          <div class="minimap-shell">
+            <canvas id="minimap" width="320" height="240"></canvas>
+            <div class="minimap-label" id="hudTrackName">COSTA SIRENA</div>
+          </div>
+        </div>
+
+        <div class="hud-br">
+          <div class="nitro-hud">
+            <div class="nitro-head">
+              <span>NITRO</span>
+              <b id="nitroPct">100</b>
+            </div>
+            <div class="nitro-bar">
+              <div class="nitro-fill" id="nitroFill"></div>
+              <div class="nitro-ticks"></div>
+              <div class="nitro-shine"></div>
+            </div>
+            <div class="nitro-ready" id="nitroReady">SHIFT · BOOST READY</div>
+          </div>
+
+          <div class="speedo">
+            <div class="speed-main">
+              <span class="speed-num" id="hudSpeed">0</span>
+              <span class="speed-unit">KM/H</span>
+            </div>
+            <div class="gear-row">
+              <span>GEAR</span><b id="hudGear">1</b>
+              <span class="cam-row" id="hudCam">CHASE</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="drift-badge" id="driftBadge">
+          <div class="drift-head">
+            <span class="drift-word">DRIFT</span>
+            <span class="drift-angle" id="driftAngle">0°</span>
+            <span class="drift-combo" id="driftCombo">×1</span>
+          </div>
+          <span class="drift-score" id="driftScore">0</span>
+          <span class="drift-charge" id="driftCharge"></span>
+        </div>
+
+        <div class="wrong-way" id="wrongWay">WRONG WAY</div>
+
+        <div class="countdown" id="countdown" aria-live="polite"></div>
+
+        <div class="center-message" id="centerMessage"></div>
+
+        <div class="boost-vignette" id="boostVignette"></div>
+        <div class="offroad-tint" id="offroadTint"></div>
+
+        <div class="hud-touch-hint" id="hudTouchHint">
+          <span>ESC PAUSE</span><span>C CAMERA</span><span>R RESET</span>
+        </div>
+
+        <div id="touchControls" class="touch-controls">
+          <div class="touch-steer">
+            <button class="touch-btn steer" data-touch="left" aria-label="Steer left">
+              <span>◀</span>
+            </button>
+            <button class="touch-btn steer" data-touch="right" aria-label="Steer right">
+              <span>▶</span>
+            </button>
+          </div>
+          <div class="touch-pedals">
+            <button class="touch-btn pedal nitro" data-touch="nitro" aria-label="Nitro">
+              <span>N₂O</span>
+            </button>
+            <button class="touch-btn pedal drift" data-touch="handbrake" aria-label="Drift">
+              <span>DRIFT</span>
+            </button>
+            <button class="touch-btn pedal brake" data-touch="brake" aria-label="Brake">
+              <span>BRAKE</span>
+            </button>
+            <button class="touch-btn pedal gas" data-touch="throttle" aria-label="Accelerate">
+              <span>GAS</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== OVERLAYS -->
+      <div class="overlay" id="pauseOverlay">
+        <div class="modal pause-modal">
+          <div class="modal-kicker">RACE PAUSED</div>
+          <h2>HOLD THE LINE</h2>
+          <div class="pause-times">
+            <div><span>RACE TIME</span><b id="pauseTime">0:00.00</b></div>
+            <div><span>BEST LAP</span><b id="pauseBest">--:--.--</b></div>
+          </div>
+          <div class="modal-actions">
+            <button id="btnResume" class="btn btn-primary">RESUME<span>→</span></button>
+            <button id="btnRestart" class="btn btn-ghost">RESTART RACE</button>
+            <button id="btnPauseSettings" class="btn btn-ghost">SETTINGS</button>
+            <button id="btnQuitRace" class="btn btn-ghost danger">QUIT TO GARAGE</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="resultsOverlay">
+        <div class="modal results-modal">
+          <header class="results-head">
+            <div>
+              <div class="modal-kicker">RACE COMPLETE</div>
+              <h2 id="resultsTitle">P4 FINISH</h2>
+              <div class="results-sub" id="resultsSub">COSTA SIRENA · GRAND PRIX</div>
+            </div>
+            <div class="results-hero">
+              <div class="results-big">
+                <span>TOTAL TIME</span>
+                <b id="resultsTime">0:00.00</b>
+              </div>
+              <div>
+                <span>BEST LAP</span>
+                <b id="resultsBest">--:--.--</b>
+              </div>
+            </div>
+          </header>
+          <div class="results-table-wrap">
+            <table class="results-table">
+              <thead>
+                <tr>
+                  <th>POS</th>
+                  <th>DRIVER</th>
+                  <th>MACHINE</th>
+                  <th>GAP</th>
+                  <th>TIME</th>
+                </tr>
+              </thead>
+              <tbody id="resultsBody"></tbody>
+            </table>
+          </div>
+          <div class="results-actions">
+            <button id="btnRetry" class="btn btn-primary">RACE AGAIN<span>→</span></button>
+            <button id="btnResultsGarage" class="btn btn-ghost">CHANGE TRACK</button>
+            <button id="btnResultsMenu" class="btn btn-ghost">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="settingsOverlay">
+        <div class="modal settings-modal">
+          <header class="modal-head">
+            <div>
+              <div class="modal-kicker">SYSTEM</div>
+              <h2>SETTINGS</h2>
+            </div>
+            <button class="modal-close" id="btnCloseSettings" aria-label="Close">×</button>
+          </header>
+
+          <div class="settings-body">
+            <label class="setting-row">
+              <div>
+                <span>MASTER VOLUME</span>
+                <small>Engine, tires, UI and ambience</small>
+              </div>
+              <div class="range-wrap">
+                <input id="volumeRange" type="range" min="0" max="100" value="80" />
+                <b id="volumeValue">80</b>
+              </div>
+            </label>
+
+            <div class="setting-row">
+              <div>
+                <span>GRAPHICS</span>
+                <small>Adaptive resolution keeps the frame time tight</small>
+              </div>
+              <div class="seg" id="qualitySeg">
+                <button data-quality="auto" class="is-active">AUTO</button>
+                <button data-quality="high">HIGH</button>
+                <button data-quality="low">LOW</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <span>CAMERA SHAKE</span>
+                <small>Impact feedback on walls and contact</small>
+              </div>
+              <div class="seg" id="shakeSeg">
+                <button data-shake="1" class="is-active">ON</button>
+                <button data-shake="0">OFF</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <span>DEFAULT CAMERA</span>
+                <small>Cycle any time with C</small>
+              </div>
+              <div class="seg" id="camSeg">
+                <button data-cam="0" class="is-active">CHASE</button>
+                <button data-cam="1">FAR</button>
+                <button data-cam="2">HOOD</button>
+              </div>
+            </div>
+
+            <div class="settings-info">
+              <span>APEX VELOCITY · v2.0</span>
+              <span>PROCEDURAL THREE.JS RACER</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="controlsOverlay">
+        <div class="modal controls-modal">
+          <header class="modal-head">
+            <div>
+              <div class="modal-kicker">DRIVER BRIEFING</div>
+              <h2>CONTROLS</h2>
+            </div>
+            <button class="modal-close" id="btnCloseControls" aria-label="Close">×</button>
+          </header>
+          <div class="controls-grid">
+            <div class="control-row"><span class="keys"><i>W</i><i>↑</i></span><b>THROTTLE</b></div>
+            <div class="control-row"><span class="keys"><i>S</i><i>↓</i></span><b>BRAKE / REVERSE</b></div>
+            <div class="control-row"><span class="keys"><i>A</i><i>D</i><i>←</i><i>→</i></span><b>STEER</b></div>
+            <div class="control-row"><span class="keys"><i class="wide">SHIFT</i></span><b>NITRO</b></div>
+            <div class="control-row"><span class="keys"><i class="wide">SPACE</i></span><b>HANDBRAKE / DRIFT</b></div>
+            <div class="control-row"><span class="keys"><i>C</i></span><b>CHANGE CAMERA</b></div>
+            <div class="control-row"><span class="keys"><i>R</i></span><b>RESET TO TRACK</b></div>
+            <div class="control-row"><span class="keys"><i class="wide">ESC</i></span><b>PAUSE</b></div>
+          </div>
+          <div class="controls-tip">
+            <span class="tip-mark">DRIFT</span>
+            Tap <b>SPACE</b> while steering to break the rear loose. Hold the angle with
+            throttle, counter-steer to catch it, and bank points — drifts refill your nitro.
+            The Apex Yard is an endless slab built for exactly this.
+          </div>
+          <button id="btnCloseControls2" class="btn btn-primary">GOT IT<span>→</span></button>
+        </div>
+      </div>
+
+      <div id="fade"></div>
+      <div id="loading">
+        <div class="loader-bar"><span></span></div>
+        <div class="loader-text">WARMING THE GRID</div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
